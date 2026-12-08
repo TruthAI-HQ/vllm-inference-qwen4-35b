@@ -1,0 +1,30 @@
+{
+ "hot": {
+  "MAXSEQS": 64,
+  "KV_GUARD": 1,
+  "KV_DEC_HEADROOM": 2048,
+  "TADD_MS": 136,
+  "DEC_FLOOR_TPS": 37,
+  "DEC_TAU": 1.91,
+  "ASYNC_SKIP": 1,
+  "OFFLOAD_STORE_MIN": 10000,
+  "OFFLOAD_STORE_MAX": 0,
+  "LONG_TOK": 100000,
+  "LONG_SHARE": 0.2,
+  "LONG_WINDOW_S": 10
+ },
+ "cold": {
+  "PLE_OFFLOAD": "1",
+  "MAXLEN": "1048576",
+  "MAXSEQS": "128",
+  "GMU": "0.92",
+  "QWEN4_PLE_EXACT_PIN": "1",
+  "KVOFF_GIB": "24",
+  "QWEN4_OFFLOAD_PACKED_ALL": "1",
+  "QWEN4_PLE_FILE": "/dev/shm/qwen4_ple.bin",
+  "KV_DTYPE": "fp8",
+  "KV_SKIP": "sliding_window",
+  "SERVED_NAME": "qwen4-35b-uncsr qwen4-35b-a3b"
+ },
+ "drain_max_s": 1800
+}

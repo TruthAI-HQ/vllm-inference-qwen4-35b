@@ -1,0 +1,14 @@
+.venv/
+.cache/
+third_party/
+models/
+logs/
+live/*.status.json
+live/*.running.json
+live/*.log
+live/*.ctl.json
+live/.launch.lock
+live/*.status
+live/*.tmp
+kernels/**/build*/
+__pycache__/
