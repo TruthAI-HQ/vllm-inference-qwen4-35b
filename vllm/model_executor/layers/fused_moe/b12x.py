@@ -36,6 +36,54 @@ from vllm.utils.b12x import (
 
 logger = init_logger(__name__)
 
+# 12-10: torch._library.utils.fill_defaults re-reads schema.arguments (pybind builds a fresh list) once per argument,
+# O(n^2). Every mutating custom op runs it in its ADInplaceOrView kernel; b12x::tp_moe_dynamic_launch has 63 args ->
+# ~0.6 ms CPU per call x 40 layers on every eager step (> 512 tokens, outside CUDA graphs): the 6000's 512 -> 576-token
+# TTFT jump (29 -> ~95 ms, py-spy: fill_defaults line 209 = 60 % of GIL time). Same result, one read: 621 -> 15 us/call.
+if os.environ.get("QWEN4_FAST_FILLDEF", "0") == "1":
+    import torch._library.utils as _torch_library_utils
+
+    def _fill_defaults_one_read(schema, args, kwargs):
+        new_args, new_kwargs = [], {}
+        for i, info in enumerate(schema.arguments):
+            if info.kwarg_only:
+                new_kwargs[info.name] = kwargs[info.name] if info.name in kwargs else info.default_value
+            else:
+                new_args.append(args[i] if i < len(args) else info.default_value)
+        return tuple(new_args), new_kwargs
+
+    _torch_library_utils.fill_defaults = _fill_defaults_one_read
+
+# 12-10: QWEN4_B12X_VIEW_CACHE=1 reuses the per-spec workspace views that b12x's eager bind rebuilds on every MoE call
+# (_map_core_workspace_views, do_init=False = pure narrow()+view() at offsets fixed by the plan). Same plan + same
+# scratch memory (data_ptr, numel, dtype, device) -> the same views, so a hit returns them. One entry per
+# (plan, offset, capacity): a new scratch address replaces the entry, so at most the current buffer stays referenced.
+if os.environ.get("QWEN4_B12X_VIEW_CACHE", "0") == "1":
+    try:
+        import b12x.moe.fused_moe._impl as _b12x_impl
+    except ImportError:  # b12x not on PYTHONPATH in this configuration
+        _b12x_impl = None
+    if _b12x_impl is not None:
+        _b12x_map_views = _b12x_impl._map_core_workspace_views
+        _b12x_view_cache: dict = {}
+
+        def _map_core_workspace_views_cached(plan, shared_arena, *, offset_bytes=0, capacity_nbytes=None,
+                                             do_init=True):
+            if do_init:
+                return _b12x_map_views(plan, shared_arena, offset_bytes=offset_bytes,
+                                       capacity_nbytes=capacity_nbytes, do_init=True)
+            key = (id(plan), int(offset_bytes), capacity_nbytes)
+            sig = (shared_arena.data_ptr(), shared_arena.numel(), shared_arena.dtype, shared_arena.device)
+            hit = _b12x_view_cache.get(key)
+            if hit is not None and hit[0] is plan and hit[1] == sig:
+                return dict(hit[2])
+            tensors = _b12x_map_views(plan, shared_arena, offset_bytes=offset_bytes,
+                                      capacity_nbytes=capacity_nbytes, do_init=False)
+            _b12x_view_cache[key] = (plan, sig, tensors)
+            return dict(tensors)
+
+        _b12x_impl._map_core_workspace_views = _map_core_workspace_views_cached
+
 # 10-28 (Qwen3.8-Flash stack): QWEN4_MOE_W4A8_DECODE=1 routes decode-sized NVFP4 calls (1..64 tokens) to the
 # hand-written W4A8 kernel (kernels/moe_w4a8: same weights, MXFP8 activations); larger calls
 # (prefill) stay on b12x W4A4.

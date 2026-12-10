@@ -24,7 +24,9 @@
   "QWEN4_PLE_FILE": "/dev/shm/qwen4_ple.bin",
   "KV_DTYPE": "fp8",
   "KV_SKIP": "sliding_window",
-  "SERVED_NAME": "qwen4-35b qwen4-35b-a3b"
+  "SERVED_NAME": "qwen4-35b qwen4-35b-a3b",
+  "QWEN4_FAST_FILLDEF": "1",
+  "QWEN4_B12X_VIEW_CACHE": "1"
  },
  "drain_max_s": 1800
 }

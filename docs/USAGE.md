@@ -104,6 +104,7 @@ PORT=8001 BIND=0.0.0.0 Q35_GPU=0 MAXLEN=262144 scripts/serve.sh
 | `PLE_OFFLOAD`, `QWEN4_PLE_FILE`, `QWEN4_PLE_EXACT_PIN` | PLE table in host memory, mapped from the shared file, pinned at exact size |
 | `QWEN4_OFFLOAD_PACKED_ALL` | CPU tier keeps the packed whole-block layout when the only groups left out are ring buffers |
 | `SERVED_NAME` | served model names, space separated |
+| `QWEN4_FAST_FILLDEF`, `QWEN4_B12X_VIEW_CACHE` | less CPU per eager prefill step (steps above the 512-token CUDA-graph size): one schema read per custom-op call, reused b12x workspace views; output unchanged |
 | `UNC` | `1` = uncensored checkpoint defaults |
 | `MODEL`, `DRAFTER_MODEL` | checkpoint paths |
 | `DRAFTER`, `SPEC`, `SPEC_SCHED`, `HYBRID`, `QWEN4_HYB_TIERS` | DFlash2 drafter, max draft tokens, draft tokens per batch-size range, n-gram extension and its verify widths |
