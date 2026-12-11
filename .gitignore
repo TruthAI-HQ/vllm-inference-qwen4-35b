@@ -1,8 +1,8 @@
-.venv/
-.cache/
-third_party/
-models/
-logs/
+/.venv/
+/.cache/
+/third_party/
+/models/
+/logs/
 live/*.status.json
 live/*.running.json
 live/*.log
